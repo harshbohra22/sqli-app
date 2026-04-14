@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>SQL Injection Playground</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f4f4f4; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 20px; box-shadow: 0px 0px 10px rgba(0,0,0,0.1); }
+        .section { margin-bottom: 30px; padding: 15px; border: 1px solid #ddd; background: #fafafa; }
+        .section h2 { margin-top: 0; color: #333; }
+        .error { color: red; font-weight: bold; padding: 10px; background: #fce4e4; border: 1px solid #fcc2c2; margin-bottom: 10px;}
+        .success { color: green; font-weight: bold; padding: 10px; background: #e4fce4; border: 1px solid #c2fcc2; margin-bottom: 10px;}
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #eee; }
+        button { background: #333; color: white; border: none; padding: 8px 15px; cursor: pointer; }
+        button:hover { background: #555; }
+        .toggle-secure { font-size: 0.9em; float: right; background: #ddd; padding: 5px; border-radius: 4px;}
+        input[type="text"], input[type="password"] { padding: 6px; width: 250px;}
+        .payload { font-family: monospace; color: #d63384; font-size: 0.9em; background: #f8f9fa; padding: 2px 4px; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>SQL Injection (SQLi) Demonstration</h1>
+
+    <div th:if="${error}" class="error" th:text="${error}"></div>
+    <div th:if="${message}" class="success" th:text="${message}"></div>
+
+    <!-- 1. AUTH BYPASS -->
+    <div class="section">
+        <h2>1. Authentication Bypass</h2>
+        <p>Try payloads like: <span class="payload">admin' OR '1'='1</span> for User, and <span class="payload">any</span> for Password.</p>
+        <form action="/login" method="post">
+            <label>Username: <input type="text" name="username" value="" /></label>
+            <label>Password: <input type="password" name="password" value="" /></label>
+            <label class="toggle-secure"><input type="checkbox" name="secure" value="true"> Enable Protection (JPA)</label>
+            <button type="submit">Login</button>
+        </form>
+    </div>
+
+    <!-- 2. UNION INJECTION (Products) -->
+    <div class="section">
+        <h2>2. Data Extraction / UNION Based</h2>
+        <p>Try payload: <span class="payload">test' UNION SELECT id, username, credit_card, 0.0, password FROM users --</span></p>
+        <form action="/products" method="get">
+            <label>Search Product: <input type="text" name="keyword" value="" /></label>
+            <label class="toggle-secure"><input type="checkbox" name="secure" value="true"> Enable Protection (Parameters)</label>
+            <button type="submit">Search</button>
+        </form>
+        
+        <table th:if="${products != null}">
+            <tr>
+                <th>ID</th><th>Name</th><th>Description</th><th>Price</th><th>Category</th>
+            </tr>
+            <tr th:each="p : ${products}">
+                <td th:text="${p.id}"></td>
+                <td th:text="${p.name}"></td>
+                <td th:text="${p.description}"></td>
+                <td th:text="${p.price}"></td>
+                <td th:text="${p.category}"></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- 3. ORDER BY INJECTION -->
+    <div class="section">
+        <h2>3. ORDER BY Injection</h2>
+        <p>Try payload: <span class="payload">name; DROP TABLE users; --</span> OR (to see error): <span class="payload">(CASE WHEN (1=1) THEN name ELSE price END)</span></p>
+        <form action="/products/sort" method="get">
+            <label>Sort By: <input type="text" name="sortBy" value="name" /></label>
+            <label class="toggle-secure"><input type="checkbox" name="secure" value="true"> Enable Protection (Safelist)</label>
+            <button type="submit">Sort Products</button>
+        </form>
+    </div>
+
+    <!-- 4. CLASSIC INJECTION (Users) -->
+    <div class="section">
+        <h2>4. User Directory (Classic)</h2>
+        <p>Try payload: <span class="payload">%' OR '1'='1</span></p>
+        <form action="/users" method="get">
+            <label>Search by email: <input type="text" name="email" value="" /></label>
+            <label class="toggle-secure"><input type="checkbox" name="secure" value="true"> Enable Protection (JPA Params)</label>
+            <button type="submit">Search Users</button>
+        </form>
+        
+        <table th:if="${users != null}">
+            <tr>
+                <th>Username</th><th>Email</th><th>Role</th>
+            </tr>
+            <tr th:each="u : ${users}">
+                <td th:text="${u.username}"></td>
+                <td th:text="${u.email}"></td>
+                <td th:text="${u.role}"></td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+</body>
+</html>
